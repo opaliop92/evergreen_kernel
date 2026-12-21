@@ -4,8 +4,8 @@ set -euo pipefail
 KERNEL_DIR="${KERNEL_DIR:-$(pwd)/kernel}"
 CLANG_DIR="${CLANG_DIR:-$(pwd)/clang}"
 OUT_DIR="${OUT_DIR:-$(pwd)/out}"
-DEFCONFIG="${DEFCONFIG:-evergreen_defconfig}"
-LTO_MODE="${LTO_MODE:-full}"
+DEFCONFIG="${DEFCONFIG:-everpal_defconfig}"
+LTO_MODE="${LTO_MODE:-none}"
 LOCALVERSION="${LOCALVERSION:--perf}"
 JOBS="${JOBS:-$(nproc)}"
 
@@ -39,7 +39,8 @@ make "${MAKE_ARGS[@]}" "${DEFCONFIG}"
 echo "==> Adjusting kernel config options (LTO=${LTO_MODE})..."
 "${KERNEL_DIR}/scripts/config" --file "${OUT_DIR}/.config" \
   --disable CONFIG_LOCALVERSION_AUTO \
-  --disable CONFIG_TRIM_UNUSED_KSYMS
+  --disable CONFIG_TRIM_UNUSED_KSYMS \
+  --enable CONFIG_UNICODE
 
 if [ "${LTO_MODE}" = "none" ]; then
   "${KERNEL_DIR}/scripts/config" --file "${OUT_DIR}/.config" \

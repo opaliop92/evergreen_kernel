@@ -9,7 +9,7 @@
 - **Формат `boot_a`:** Android Boot Image Header v2 (`pagesize=2048`, `base=0x40078000`, `Image.gz-dtb` + `mediatek/evergreen.dtb`)
 - **Конфиг с телефона:** сохранён в `device_info/config.gz` и распакован в `device_info/phone.config`
 
-> В отличие от GKI-ядер (например 5.15), `mt6833` использует non-GKI ветку `4.14.186`. Базовые исходники берутся из [`droidian-mt6833/kernel-xiaomi-mt6833`](https://github.com/droidian-mt6833/kernel-xiaomi-mt6833) (ветка `main`, `evergreen_defconfig`), где версия и ключевые флаги (`CONFIG_LTO_CLANG`, `CONFIG_CFI_CLANG`, `CONFIG_MODVERSIONS`, `CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE_NAMES="mediatek/evergreen"`) совпадают со стоковым конфигом телефона.
+> В отличие от GKI-ядер (например 5.15), `mt6833` использует non-GKI ветку `4.14`. Для совместимости с **MIUI 14 / Android 13** базовые исходники берутся из [`xiaomi-mt6833-dev/kernel_xiaomi_mt6833`](https://github.com/xiaomi-mt6833-dev/kernel_xiaomi_mt6833) (ветка `lineage-21`, `everpal_defconfig`), где совпадают ключевые подсистемы телефона (`CONFIG_MICROTRUST_TEE_VERSION="400"`, `CONFIG_MTK_GPU_VERSION="mali valhall r32p1"`, `CONFIG_UNICODE=y`).
 
 ---
 

@@ -3,8 +3,8 @@ set -euo pipefail
 
 # Local build helper for Linux / WSL2 (requires ~15-20 GB free on a Linux filesystem, e.g. ~/evergreen_kernel)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-KERNEL_REPO="${KERNEL_REPO:-https://github.com/droidian-mt6833/kernel-xiaomi-mt6833.git}"
-KERNEL_REF="${KERNEL_REF:-main}"
+KERNEL_REPO="${KERNEL_REPO:-https://github.com/xiaomi-mt6833-dev/kernel_xiaomi_mt6833.git}"
+KERNEL_REF="${KERNEL_REF:-lineage-21}"
 KERNEL_DIR="${KERNEL_DIR:-${SCRIPT_DIR}/kernel}"
 CLANG_DIR="${CLANG_DIR:-${SCRIPT_DIR}/clang}"
 OUT_DIR="${OUT_DIR:-${SCRIPT_DIR}/out}"
@@ -36,8 +36,8 @@ fi
 KERNEL_DIR="${KERNEL_DIR}" \
 CLANG_DIR="${CLANG_DIR}" \
 OUT_DIR="${OUT_DIR}" \
-DEFCONFIG="${DEFCONFIG:-evergreen_defconfig}" \
-LTO_MODE="${LTO_MODE:-full}" \
+DEFCONFIG="${DEFCONFIG:-everpal_defconfig}" \
+LTO_MODE="${LTO_MODE:-none}" \
 LOCALVERSION="${LOCALVERSION:--perf}" \
 JOBS="${JOBS:-$(nproc)}" \
   "${SCRIPT_DIR}/build.sh"
