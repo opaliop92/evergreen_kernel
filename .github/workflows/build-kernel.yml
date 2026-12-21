@@ -1,0 +1,111 @@
+name: Build POCO M4 Pro 5G (evergreen) Stock Kernel 4.14.186
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_repo:
+        description: 'GitHub repository with MT6833/evergreen 4.14 kernel source'
+        required: true
+        default: 'https://github.com/droidian-mt6833/kernel-xiaomi-mt6833.git'
+        type: string
+      kernel_ref:
+        description: 'Branch or tag of the kernel source'
+        required: true
+        default: 'main'
+        type: string
+      defconfig:
+        description: 'Kernel defconfig under arch/arm64/configs/'
+        required: true
+        default: 'evergreen_defconfig'
+        type: string
+      lto_mode:
+        description: 'LTO mode (full matches stock phone config; none is faster and disables CFI)'
+        required: true
+        default: 'full'
+        type: choice
+        options:
+          - full
+          - none
+      localversion:
+        description: 'Kernel LOCALVERSION suffix'
+        required: true
+        default: '-perf'
+        type: string
+
+jobs:
+  build-kernel:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free disk space on runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost
+          free -h
+          df -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential cpio curl device-tree-compiler flex git \
+            gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi \
+            binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi \
+            libelf-dev libssl-dev lz4 python3 rsync tar xz-utils zlib1g-dev zstd
+
+      - name: Download AOSP Clang 11.0.1 (r383902)
+        run: |
+          mkdir -p "${GITHUB_WORKSPACE}/clang"
+          curl -fsSL \
+            "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/master-kernel-build-2021/clang-r383902.tar.gz" \
+            -o /tmp/clang-r383902.tar.gz
+          tar -xzf /tmp/clang-r383902.tar.gz -C "${GITHUB_WORKSPACE}/clang"
+          rm -f /tmp/clang-r383902.tar.gz
+          "${GITHUB_WORKSPACE}/clang/bin/clang" --version
+
+      - name: Clone evergreen 4.14.186 kernel source
+        run: |
+          git clone --depth=1 --branch "${{ inputs.kernel_ref }}" \
+            "${{ inputs.kernel_repo }}" \
+            "${GITHUB_WORKSPACE}/kernel"
+
+      - name: Build stock evergreen kernel
+        env:
+          KERNEL_DIR: ${{ github.workspace }}/kernel
+          CLANG_DIR: ${{ github.workspace }}/clang
+          OUT_DIR: ${{ github.workspace }}/out
+          DEFCONFIG: ${{ inputs.defconfig }}
+          LTO_MODE: ${{ inputs.lto_mode }}
+          LOCALVERSION: ${{ inputs.localversion }}
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Collect and verify artifacts
+        run: |
+          mkdir -p dist
+          for f in Image.gz-dtb Image.gz Image; do
+            if [ -f "out/arch/arm64/boot/${f}" ]; then
+              cp "out/arch/arm64/boot/${f}" "dist/${f}"
+              file "dist/${f}"
+            fi
+          done
+          if [ -f out/arch/arm64/boot/dts/mediatek/evergreen.dtb ]; then
+            cp out/arch/arm64/boot/dts/mediatek/evergreen.dtb dist/evergreen.dtb
+          fi
+          cp out/.config dist/kernel.config
+          [ -f out/System.map ] && cp out/System.map dist/System.map || true
+          [ -f out/Module.symvers ] && cp out/Module.symvers dist/Module.symvers || true
+          (cd dist && sha256sum Image* evergreen.dtb 2>/dev/null > SHA256SUMS.txt || true)
+          cat dist/SHA256SUMS.txt || true
+          ls -lh dist/
+
+      - name: Upload compiled kernel artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: evergreen-stock-4.14.186-${{ inputs.lto_mode }}
+          path: dist/
+          retention-days: 30

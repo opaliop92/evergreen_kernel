@@ -1,0 +1,8 @@
+out/
+dist/
+clang/
+kernel/
+*.img
+*.zip
+__pycache__/
+*.pyc
