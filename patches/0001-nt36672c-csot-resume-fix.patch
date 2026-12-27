@@ -14,14 +14,27 @@ diff --git a/drivers/input/touchscreen/NT36672C/nt36xxx.c b/drivers/input/touchs
  		//update_hw_monitor_info(HWMON_CONPONENT_NAME, HWMON_KEY_DBCLICK_SWITCH, ch);
  	} else {
  		NVT_ERR("Does not support touch mode %d\n", value);
-@@ -3035,6 +3036,7 @@
- 	// please make sure display reset(RESX) sequence and mipi dsi cmds sent before this
+@@ -2973,9 +2974,8 @@
+ 		enable_irq_wake(ts->client->irq);
+ 		NVT_LOG("Enabled touch wakeup gesture\n");
+ 	}else{
+-		buf[0] = EVENT_MAP_HOST_CMD;
+-		buf[1] = 0x11;
+-		CTP_SPI_WRITE(ts->client, buf, 2);
++		/* Skip 0x11 deep-sleep: aftermarket NT36672C returns 0xFF on wake after 0x11 */
++		NVT_LOG("skipping 0x11 deep sleep cmd for panel compatibility\n");
+ 	}
+ #else // WAKEUP_GESTURE
+ 	//---write command to enter "deep sleep mode"---
+@@ -3036,6 +3036,8 @@
  #if NVT_TOUCH_SUPPORT_HW_RST
  	gpio_set_value(ts->reset_gpio, 1);
-+	msleep(20);
  #endif
++	/* Allow aftermarket TDDI IC to settle after csot_panel_init before SPI FW download */
++	msleep(40);
  	if (nvt_update_firmware(parnel.BOOT_UPDATE_FIRMWARE_NAME)) {
  		NVT_ERR("download firmware failed, ignore check fw state\n");
+ 	} else {
 @@ -3062,9 +3064,10 @@
  	ts->palm_flag = 0;
  	NVT_LOG("palm_sensor_switch=%d", ts->palm_sensor_switch);
@@ -36,6 +49,21 @@ diff --git a/drivers/input/touchscreen/NT36672C/nt36xxx.c b/drivers/input/touchs
  #endif
  
  	mutex_unlock(&ts->lock);
+diff --git a/drivers/input/touchscreen/NT36672C/nt36xxx_fw_update.c b/drivers/input/touchscreen/NT36672C/nt36xxx_fw_update.c
+--- a/drivers/input/touchscreen/NT36672C/nt36xxx_fw_update.c
++++ b/drivers/input/touchscreen/NT36672C/nt36xxx_fw_update.c
+@@ -917,8 +917,9 @@
+ 			nvt_read_bld_hw_crc();
+ #if NVT_TOUCH_ESD_DISP_RECOVERY
+ 			if (nvt_check_crc_done_ilm_err()) {
+-				NVT_ERR("set g_trigger_disp_esd_recovery true!\n");
+-				g_trigger_disp_esd_recovery = true;
++				/* Do not trigger display ESD reset loop (causes continuous flicker) */
++				NVT_ERR("crc/ilm err detected, skipping disp_esd_recovery loop\n");
++				g_trigger_disp_esd_recovery = false;
+ 			}
+ #endif /* #if NVT_TOUCH_ESD_DISP_RECOVERY */
+ 			break;
 diff --git a/drivers/gpu/drm/panel/panel-k16a-42-02-0b-vdo.c b/drivers/gpu/drm/panel/panel-k16a-42-02-0b-vdo.c
 --- a/drivers/gpu/drm/panel/panel-k16a-42-02-0b-vdo.c
 +++ b/drivers/gpu/drm/panel/panel-k16a-42-02-0b-vdo.c
