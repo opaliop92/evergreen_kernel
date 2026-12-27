@@ -1,0 +1,75 @@
+diff --git a/include/linux/tnum.h b/include/linux/tnum.h
+--- a/include/linux/tnum.h
++++ b/include/linux/tnum.h
+@@ -25,6 +25,8 @@
+ struct tnum tnum_lshift(struct tnum a, u8 shift);
+ /* Shift a tnum right (by a fixed shift) */
+ struct tnum tnum_rshift(struct tnum a, u8 shift);
++/* Shift (arshift) a tnum right (by a fixed min_shift) */
++struct tnum tnum_arshift(struct tnum a, u8 min_shift, u8 insn_bitness);
+ /* Add two tnums, return @a + @b */
+ struct tnum tnum_add(struct tnum a, struct tnum b);
+ /* Subtract two tnums, return @a - @b */
+diff --git a/kernel/bpf/tnum.c b/kernel/bpf/tnum.c
+--- a/kernel/bpf/tnum.c
++++ b/kernel/bpf/tnum.c
+@@ -41,6 +41,19 @@
+ struct tnum tnum_rshift(struct tnum a, u8 shift)
+ {
+ 	return TNUM(a.value >> shift, a.mask >> shift);
++}
++
++struct tnum tnum_arshift(struct tnum a, u8 min_shift, u8 insn_bitness)
++{
++	/* if a.value is negative, arithmetic shifting by minimum shift
++	 * will have larger negative offset.
++	 */
++	if (insn_bitness == 32)
++		return TNUM((u32)(((s32)a.value) >> min_shift),
++			    (u32)(((s32)a.mask) >> min_shift));
++	else
++		return TNUM((u64)(((s64)a.value) >> min_shift),
++			    (u64)(((s64)a.mask) >> min_shift));
+ }
+ 
+ struct tnum tnum_add(struct tnum a, struct tnum b)
+diff --git a/kernel/bpf/verifier.c b/kernel/bpf/verifier.c
+--- a/kernel/bpf/verifier.c
++++ b/kernel/bpf/verifier.c
+@@ -2763,6 +2763,36 @@
+ 		/* We may learn something more from the var_off */
+ 		__update_reg_bounds(dst_reg);
+ 		break;
++	case BPF_ARSH:
++		if (umax_val >= insn_bitness) {
++			/* Shifts greater than 31 or 63 are undefined.
++			 * This includes shifts by a negative number.
++			 */
++			mark_reg_unknown(regs, insn->dst_reg);
++			break;
++		}
++		/* Upon reaching here, src_known is true and
++		 * umax_val is equal to umin_val.
++		 */
++		if (insn_bitness == 32) {
++			dst_reg->smin_value = S64_MIN;
++			dst_reg->smax_value = S64_MAX;
++			dst_reg->umin_value = 0;
++			dst_reg->umax_value = U64_MAX;
++		} else {
++			dst_reg->smin_value >>= umin_val;
++			dst_reg->smax_value >>= umin_val;
++			dst_reg->umin_value = 0;
++			dst_reg->umax_value = U64_MAX;
++		}
++		if (src_known)
++			dst_reg->var_off = tnum_arshift(dst_reg->var_off,
++							umin_val, insn_bitness);
++		else
++			dst_reg->var_off = tnum_unknown;
++		/* We may learn something more from the var_off */
++		__update_reg_bounds(dst_reg);
++		break;
+ 	default:
+ 		mark_reg_unknown(regs, insn->dst_reg);
+ 		break;
