@@ -40,7 +40,9 @@ echo "==> Adjusting kernel config options (LTO=${LTO_MODE})..."
 "${KERNEL_DIR}/scripts/config" --file "${OUT_DIR}/.config" \
   --disable CONFIG_LOCALVERSION_AUTO \
   --disable CONFIG_TRIM_UNUSED_KSYMS \
-  --enable CONFIG_UNICODE
+  --enable CONFIG_UNICODE \
+  --enable CONFIG_MTK_MET_MEM_ALLOC \
+  --enable CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE
 
 if [ "${LTO_MODE}" = "none" ]; then
   "${KERNEL_DIR}/scripts/config" --file "${OUT_DIR}/.config" \

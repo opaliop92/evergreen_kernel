@@ -1,6 +1,12 @@
 name: Build POCO M4 Pro 5G (evergreen) Stock Kernel 4.14 (Android 13)
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'build.sh'
+      - 'patches/**'
   workflow_dispatch:
     inputs:
       kernel_repo:
@@ -68,8 +74,8 @@ jobs:
 
       - name: Clone evergreen 4.14.186 kernel source
         run: |
-          git clone --depth=1 --branch "${{ inputs.kernel_ref }}" \
-            "${{ inputs.kernel_repo }}" \
+          git clone --depth=1 --branch "${{ inputs.kernel_ref || 'lineage-21' }}" \
+            "${{ inputs.kernel_repo || 'https://github.com/xiaomi-mt6833-dev/kernel_xiaomi_mt6833.git' }}" \
             "${GITHUB_WORKSPACE}/kernel"
 
       - name: Apply custom touch and panel patches
@@ -86,9 +92,9 @@ jobs:
           KERNEL_DIR: ${{ github.workspace }}/kernel
           CLANG_DIR: ${{ github.workspace }}/clang
           OUT_DIR: ${{ github.workspace }}/out
-          DEFCONFIG: ${{ inputs.defconfig }}
-          LTO_MODE: ${{ inputs.lto_mode }}
-          LOCALVERSION: ${{ inputs.localversion }}
+          DEFCONFIG: ${{ inputs.defconfig || 'everpal_defconfig' }}
+          LTO_MODE: ${{ inputs.lto_mode || 'none' }}
+          LOCALVERSION: ${{ inputs.localversion || '-perf' }}
         run: |
           chmod +x build.sh
           ./build.sh
@@ -115,6 +121,6 @@ jobs:
       - name: Upload compiled kernel artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: evergreen-4.14-lineage21-${{ inputs.lto_mode }}
+          name: evergreen-4.14-lineage21-${{ inputs.lto_mode || 'none' }}
           path: dist/
           retention-days: 30
