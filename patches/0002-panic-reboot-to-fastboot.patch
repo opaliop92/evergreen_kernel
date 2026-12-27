@@ -1,0 +1,17 @@
+diff --git a/kernel/panic.c b/kernel/panic.c
+--- a/kernel/panic.c
++++ b/kernel/panic.c
+@@ -337,6 +337,13 @@
+ 		 * shutting down.  But if there is a chance of
+ 		 * rebooting the system it will be rebooted.
+ 		 */
++#ifdef CONFIG_MTK_RTC
++		{
++			extern void rtc_mark_fast(void);
++			pr_emerg("Marking RTC for fastboot recovery on panic\n");
++			rtc_mark_fast();
++		}
++#endif
+ 		emergency_restart();
+ 	}
+ #ifdef __sparc__
