@@ -33,6 +33,13 @@ if [ ! -d "${KERNEL_DIR}/.git" ]; then
   git clone --depth=1 --branch "${KERNEL_REF}" "${KERNEL_REPO}" "${KERNEL_DIR}"
 fi
 
+if compgen -G "${SCRIPT_DIR}/patches/*.patch" > /dev/null; then
+  for p in "${SCRIPT_DIR}"/patches/*.patch; do
+    echo "==> Applying ${p}..."
+    git -C "${KERNEL_DIR}" apply --check "${p}" && git -C "${KERNEL_DIR}" apply "${p}"
+  done
+fi
+
 KERNEL_DIR="${KERNEL_DIR}" \
 CLANG_DIR="${CLANG_DIR}" \
 OUT_DIR="${OUT_DIR}" \

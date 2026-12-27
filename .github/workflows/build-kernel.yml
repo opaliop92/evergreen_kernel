@@ -72,6 +72,15 @@ jobs:
             "${{ inputs.kernel_repo }}" \
             "${GITHUB_WORKSPACE}/kernel"
 
+      - name: Apply custom touch and panel patches
+        run: |
+          if compgen -G "${GITHUB_WORKSPACE}/patches/*.patch" > /dev/null; then
+            for p in "${GITHUB_WORKSPACE}"/patches/*.patch; do
+              echo "==> Applying ${p}..."
+              git -C "${GITHUB_WORKSPACE}/kernel" apply --verbose "${p}"
+            done
+          fi
+
       - name: Build stock evergreen kernel
         env:
           KERNEL_DIR: ${{ github.workspace }}/kernel
