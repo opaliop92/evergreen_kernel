@@ -10,22 +10,3 @@ diff --git a/drivers/misc/mediatek/performance/fpsgo_v3/fbt/src/xgf.c b/drivers/
  
  	if (xgf_est_runtime_fp)
  		ret = xgf_est_runtime_fp(rpid, render, runtime, ts);
-diff --git a/drivers/input/touchscreen/NT36672C/nt36xxx.c b/drivers/input/touchscreen/NT36672C/nt36xxx.c
---- a/drivers/input/touchscreen/NT36672C/nt36xxx.c
-+++ b/drivers/input/touchscreen/NT36672C/nt36xxx.c
-@@ -1950,6 +1950,15 @@
- 	}
- #endif
- 
-+	{
-+		static unsigned long last_raw_dump;
-+		if (time_after(jiffies, last_raw_dump + HZ)) {
-+			last_raw_dump = jiffies;
-+			NVT_LOG("RAW max=%u s0-4=%30ph s5-9=%30ph tail=%5ph\n",
-+				ts->max_touch_num, &point_data[1], &point_data[31], &point_data[61]);
-+		}
-+	}
-+
- 	finger_cnt = 0;
- 
- 	for (i = 0; i < ts->max_touch_num; i++) {
